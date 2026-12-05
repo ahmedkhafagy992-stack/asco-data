@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>حاسبة التبريد</title>
+<style>
+:root{--bg:#0d1420;--panel:#16202f;--panel2:#1d2a3d;--line:#2a3a52;--txt:#eef4fb;--dim:#8fa3bd;--acc:#38b6e8;--acc2:#2f9e5f;--warn:#e8b038;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,Arial,sans-serif;}
+#app{max-width:640px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;}
+header{padding:14px 16px 8px;text-align:center;}
+header h1{margin:0;font-size:22px;}
+header p{margin:3px 0 0;color:var(--dim);font-size:12px;}
+nav{display:flex;gap:6px;padding:10px 12px;position:sticky;top:0;background:var(--bg);z-index:5;}
+nav button{flex:1;padding:11px 2px;border:1px solid var(--line);background:var(--panel);color:var(--dim);
+  border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}
+nav button.on{background:var(--acc);color:#06222f;border-color:var(--acc);}
+main{flex:1;padding:4px 14px 30px;}
+.tab{display:none;} .tab.on{display:block;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--acc);}
+.row{display:flex;gap:8px;margin:8px 0;}
+.fld{flex:1;display:flex;flex-direction:column;gap:4px;}
+.fld label{font-size:12px;color:var(--dim);}
+.fld input,.fld select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--txt);
+  padding:10px;font-size:15px;font-family:inherit;width:100%;outline:none;}
+.fld input:focus,.fld select:focus{border-color:var(--acc);}
+.seg{display:flex;gap:5px;flex-wrap:wrap;}
+.seg button{flex:1;min-width:60px;padding:9px 3px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+  border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+.seg button.on{background:var(--acc);color:#06222f;border-color:var(--acc);}
+.result{background:linear-gradient(135deg,#123043,#16202f);border:1px solid #1f4a63;}
+.big{font-size:30px;font-weight:800;color:#6fd3f7;text-align:center;}
+.big small{font-size:14px;color:var(--dim);font-weight:400;}
+.units{display:flex;justify-content:center;gap:16px;color:var(--dim);font-size:13px;margin-top:4px;flex-wrap:wrap;}
+.units b{color:var(--txt);}
+table.brk{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px;}
+table.brk td{padding:6px 4px;border-bottom:1px solid #223349;color:#cdd9e8;}
+table.brk td:last-child{text-align:left;color:#fff;font-weight:600;}
+.note{font-size:11.5px;color:var(--warn);background:#2a2113;border:1px solid #4a3a1a;border-radius:9px;padding:8px 10px;margin-top:10px;line-height:1.7;}
+.pipe-out{display:flex;gap:8px;text-align:center;margin-top:6px;}
+.pipe-out div{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;}
+.pipe-out .t{font-size:11px;color:var(--dim);}
+.pipe-out .v{font-size:17px;font-weight:800;color:#6fd3f7;margin-top:3px;}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:#cdd9e8;margin:6px 0;}
+.chk input{width:18px;height:18px;accent-color:var(--acc);}
+footer{text-align:center;color:#54677f;font-size:11px;padding:12px;}
+</style>
+<script>(function(){var M={"pipe": "nav [data-t=pipe]", "gas": "nav [data-t=gas]", "conv": "nav [data-t=conv]", "sel": "nav [data-t=sel]", "load": "nav [data-t=load]"},h=(new URLSearchParams(location.search).get("hide")||"").split(",").filter(Boolean),c="";h.forEach(function(k){if(M[k])c+=M[k]+"{display:none!important}"});if(c){var s=document.createElement("style");s.textContent=c;document.head.appendChild(s)}})()</script></head>
+<body>
+<div id="app">
+<header><h1>❄️ حاسبة التبريد</h1><p>حسابات سريعة استرشادية للشغل اليومي</p></header>
+<nav>
+  <button data-t="load" class="on">حمل الغرفة</button>
+  <button data-t="pipe">قطر المواسير</button>
+  <button data-t="gas">كمية الغاز</button>
+  <button data-t="sel">المعدات</button>
+  <button data-t="conv">تحويلات</button>
+</nav>
+<main>
+<!-- ===================== LOAD ===================== -->
+<section class="tab on" id="tab-load">
+  <div class="card"><h3>📐 أبعاد الغرفة</h3>
+    <div class="row">
+      <div class="fld"><label>الطول (م)</label><input id="L" type="number" inputmode="decimal" value="4"></div>
+      <div class="fld"><label>العرض (م)</label><input id="W" type="number" inputmode="decimal" value="3"></div>
+      <div class="fld"><label>الارتفاع (م)</label><input id="H" type="number" inputmode="decimal" value="2.5"></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>درجة الغرفة المطلوبة (°م)</label><input id="Tr" type="number" inputmode="decimal" value="4"></div>
+      <div class="fld"><label>الحرارة الخارجية (°م)</label><input id="Ta" type="number" inputmode="decimal" value="42"></div>
+    </div>
+    <div class="fld"><label>نوع العزل</label>
+      <div class="seg" id="seg-ins">
+        <button data-v="0.45">بانل 50مم</button><button data-v="0.35">بانل 75مم</button>
+        <button data-v="0.25" class="on">بانل 100مم</button><button data-v="0.18">بانل 150مم</button>
+        <button data-v="0.6">طوب معزول</button><button data-v="1.6">بدون عزل</button>
+      </div></div>
+    <div class="fld" style="margin-top:8px"><label>فتح الباب / الحركة</label>
+      <div class="seg" id="seg-door">
+        <button data-v="0.6">قليل</button><button data-v="1.2" class="on">متوسط</button><button data-v="2.5">كثير</button>
+      </div></div>
+  </div>
+  <div class="card"><h3>📦 حمل المنتج (اختياري)</h3>
+    <div class="row">
+      <div class="fld"><label>كمية المنتج (كجم/يوم)</label><input id="Pm" type="number" inputmode="decimal" value="0"></div>
+      <div class="fld"><label>يدخل بدرجة (°م)</label><input id="Pt" type="number" inputmode="decimal" value="30"></div>
+      <div class="fld"><label>زمن التبريد (ساعة)</label><input id="Ph" type="number" inputmode="decimal" value="24"></div>
+    </div>
+    <div class="fld"><label>نوع المنتج</label>
+      <select id="Pc">
+        <option value="3.8">خضار وفاكهة</option>
+        <option value="3.0">لحوم ودواجن</option>
+        <option value="3.6">ألبان ومنتجاتها</option>
+        <option value="4.0">مشروبات ومياه</option>
+        <option value="3.3">مخبوزات</option>
+        <option value="3.5" selected>أخرى / عام</option>
+      </select></div>
+    <label class="chk"><input type="checkbox" id="Pfrz"> المنتج بيتجمّد جوه الغرفة (حرارة انصهار)</label>
+  </div>
+  <div class="card"><h3>👷 أحمال داخلية</h3>
+    <div class="row">
+      <div class="fld"><label>عدد الأفراد جوه</label><input id="Np" type="number" inputmode="decimal" value="1"></div>
+      <div class="fld"><label>إضاءة (واط)</label><input id="Nl" type="number" inputmode="decimal" value="100"></div>
+      <div class="fld"><label>مواتير/معدات (ك.واط)</label><input id="Nm" type="number" inputmode="decimal" value="0.4"></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>ساعات تشغيل الضاغط/اليوم</label><input id="Nh" type="number" inputmode="decimal" value="18"></div>
+      <div class="fld"><label>معامل أمان</label>
+        <select id="Sf"><option value="1.05">5%</option><option value="1.10" selected>10%</option><option value="1.15">15%</option></select></div>
+    </div>
+  </div>
+  <div class="card result">
+    <div class="big" id="r-kw">— <small>ك.واط</small></div>
+    <div class="units"><span>≈ <b id="r-tr">—</b> طن تبريد</span><span>≈ <b id="r-btu">—</b> BTU/h</span></div>
+    <table class="brk">
+      <tr><td>توصيل الجدران والأسقف</td><td id="b1">—</td></tr>
+      <tr><td>تسريب الهواء من الباب</td><td id="b2">—</td></tr>
+      <tr><td>حمل المنتج</td><td id="b3">—</td></tr>
+      <tr><td>أفراد + إضاءة + مواتير</td><td id="b4">—</td></tr>
+      <tr><td>الإجمالي مع الأمان وتصحيح ساعات التشغيل</td><td id="b5">—</td></tr>
+    </table>
+    <div class="note">⚠️ حساب مبسّط استرشادي للمقارنة والتقدير السريع. للتنفيذ الفعلي راجع Coolselector 2 أو كتالوج الشركة المصنعة، واعتمد مهندس التصميم.</div>
+  </div>
+</section>
+<!-- ===================== PIPE ===================== -->
+<section class="tab" id="tab-pipe">
+  <div class="card"><h3>🔧 بيانات النظام</h3>
+    <div class="row">
+      <div class="fld"><label>السعة</label><input id="Pc2" type="number" inputmode="decimal" value="10"></div>
+      <div class="fld"><label>الوحدة</label>
+        <select id="Pu"><option value="kw" selected>ك.واط</option><option value="tr">طن تبريد</option><option value="btu">BTU/h</option></select></div>
+    </div>
+    <div class="fld"><label>نوع الفريون</label>
+      <select id="Pref">
+        <option value="r404a" selected>R404A</option><option value="r449a">R449A</option>
+        <option value="r448a">R448A</option><option value="r134a">R134a</option>
+        <option value="r22">R22</option><option value="r407c">R407C</option>
+        <option value="r410a">R410A</option><option value="r32">R32</option>
+      </select></div>
+    <div class="row">
+      <div class="fld"><label>الطول المكافئ للخط (م)</label><input id="Pl" type="number" inputmode="decimal" value="15"></div>
+      <div class="fld"><label>التطبيق</label>
+        <select id="Papp"><option value="med" selected>تبريد (+4 وما حولها)</option><option value="low">تجميد (-18 وما تحت)</option></select></div>
+    </div>
+  </div>
+  <div class="card result"><h3>الأقطار المقترحة (نحاس OD)</h3>
+    <div class="pipe-out">
+      <div><div class="t">خط السحب</div><div class="v" id="p-suc">—</div></div>
+      <div><div class="t">خط السائل</div><div class="v" id="p-liq">—</div></div>
+      <div><div class="t">خط الطرد</div><div class="v" id="p-dis">—</div></div>
+    </div>
+    <div id="p-why" style="margin-top:10px;font-size:12.5px;color:var(--dim);line-height:1.8"></div>
+    <div class="note">⚠️ أقطار استرشادية مبنية على قواعد تقريبية (سرعة/هبوط ضغط مقبول). القطر النهائي يتحدد من Coolselector 2 أو جداول الشركة حسب درجات التشغيل الفعلية.</div>
+  </div>
+</section>
+<!-- ===================== GAS ===================== -->
+<section class="tab" id="tab-gas">
+  <div class="card"><h3>⛽ بيانات الشحنة</h3>
+    <div class="row">
+      <div class="fld"><label>سعة النظام (ك.واط)</label><input id="Gc" type="number" inputmode="decimal" value="10"></div>
+      <div class="fld"><label>نوع الفريون</label>
+        <select id="Gref">
+          <option value="r404a" selected>R404A</option><option value="r449a">R449A</option>
+          <option value="r448a">R448A</option><option value="r134a">R134a</option>
+          <option value="r22">R22</option><option value="r407c">R407C</option>
+          <option value="r410a">R410A</option><option value="r32">R32</option>
+        </select></div>
+    </div>
+    <div class="fld"><label>نوع النظام</label>
+      <div class="seg" id="seg-sys">
+        <button data-v="0.35">سبليت DX</button>
+        <button data-v="0.6" class="on">وحدة تكثيف + مبخر</button>
+        <button data-v="0.9">نظام بريسيفر</button>
+      </div></div>
+    <div class="row" style="margin-top:8px">
+      <div class="fld"><label>قطر خط السائل</label>
+        <select id="Glq">
+          <option value="0.020">1/4"</option><option value="0.050" selected>3/8"</option>
+          <option value="0.090">1/2"</option><option value="0.140">5/8"</option>
+          <option value="0.210">3/4"</option><option value="0.290">7/8"</option>
+        </select></div>
+      <div class="fld"><label>طول خط السائل (م)</label><input id="Gll" type="number" inputmode="decimal" value="15"></div>
+    </div>
+  </div>
+  <div class="card result">
+    <div class="big" id="g-out">— <small>كجم</small></div>
+    <div class="units"><span>النطاق التقريبي: <b id="g-rng">—</b></span></div>
+    <table class="brk">
+      <tr><td>شحنة أساسية حسب السعة والنظام</td><td id="g-b">—</td></tr>
+      <tr><td>فريون خط السائل</td><td id="g-l">—</td></tr>
+    </table>
+    <div class="note">⚠️ تقدير تقريبي فقط بمعامل ±25%. الشحنة الصح تتظبط بالوزن أثناء الشحن وبقراءة السوبرهيت/السب كويلنج وزجاج الريسيفر لو موجود، وحسب كتالوج الوحدة.</div>
+  </div>
+</section>
+<!-- ===================== CONV ===================== -->
+<section class="tab" id="tab-conv">
+  <div class="card"><h3>🔄 قدرة التبريد</h3>
+    <div class="fld"><label>اكتب قيمة في أي خانة والباقي يتحسب</label></div>
+    <div class="row"><div class="fld"><label>ك.واط</label><input id="c-kw" type="number" inputmode="decimal"></div>
+      <div class="fld"><label>طن تبريد (TR)</label><input id="c-tr" type="number" inputmode="decimal"></div></div>
+    <div class="row"><div class="fld"><label>BTU/h</label><input id="c-btu" type="number" inputmode="decimal"></div>
+      <div class="fld"><label>حصان (HP تقريبي)</label><input id="c-hp" type="number" inputmode="decimal"></div></div>
+  </div>
+  <div class="card"><h3>🌡️ الحرارة</h3>
+    <div class="row"><div class="fld"><label>°م (سلزيوس)</label><input id="c-c" type="number" inputmode="decimal"></div>
+      <div class="fld"><label>°ف (فهرنهايت)</label><input id="c-f" type="number" inputmode="decimal"></div></div>
+  </div>
+  <div class="card"><h3>🧭 الضغط</h3>
+    <div class="row"><div class="fld"><label>بار</label><input id="c-bar" type="number" inputmode="decimal"></div>
+      <div class="fld"><label>psi</label><input id="c-psi" type="number" inputmode="decimal"></div></div>
+  </div>
+</section>
+<!-- ===================== SELECT ===================== -->
+<section class="tab" id="tab-sel">
+  <div class="card"><h3>🎯 شروط الاختيار</h3>
+    <div class="row">
+      <div class="fld"><label>السعة المطلوبة (ك.واط)</label><input id="Sq" type="number" inputmode="decimal" placeholder="من تاب حمل الغرفة"></div>
+      <div class="fld"><label>درجة الغرفة (°م)</label><input id="Str" type="number" inputmode="decimal" placeholder="من حمل الغرفة"></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>فرق الحرارة بين الغرفة والمبخر DT1</label>
+        <select id="Sdt"><option value="6">6 °م (رطوبة عالية)</option><option value="8" selected>8 °م (عام)</option><option value="10">10 °م</option><option value="12">12 °م</option></select></div>
+      <div class="fld"><label>الحرارة الخارجية (°م)</label><input id="Samb" type="number" inputmode="decimal" placeholder="من حمل الغرفة"></div>
+    </div>
+    <div class="fld"><label>درجة تبخير يدوية (°م) — اتركها فاضية للحساب التلقائي</label><input id="Ste" type="number" inputmode="decimal"></div>
+    <div class="note" style="margin-top:8px;color:#9fd3f7;background:#112334;border-color:#1f4a63" id="s-cond">—</div>
+    <div class="note">الفريون: R404A. كل جداول السعات هنا لـ R404A، فلو شغالين بفريون تاني راجع الكتالوج.</div>
+  </div>
+  <div class="card result"><h3>❄️ المبخر (من مخزونك: Modine + مبخرات عروض الأسعار)</h3>
+    <div id="s-ev"></div>
+  </div>
+  <div class="card result"><h3>⚙️ الكمبروسور / وحدة التكثيف (من مخزونك: Bitzer وBock وRIME)</h3>
+    <div id="s-un"></div>
+  </div>
+  <div class="card"><h3>🧰 إكسسوارات دانفوس (من مخزونك)</h3>
+    <div id="s-acc"></div>
+  </div>
+  <div class="card"><h3>📚 مصدر كل رقم</h3>
+    <div id="s-src" style="font-size:12px;line-height:1.9;color:#cdd9e8"></div>
+  </div>
+</section>
+<footer>حاسبة التبريد — نسخة 1.2.0 — للاسترشاد السريع</footer>
+</main>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return isNaN(v)?0:v; };
+const fmt = (x,d=1) => x.toLocaleString('en-US',{maximumFractionDigits:d});
+/* tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); $('tab-'+b.dataset.t).classList.add('on');
+});
+/* segmented */
+function seg(id){ let v=null; const el=$(id);
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');v=parseFloat(b.dataset.v);recalc();});
+  v=parseFloat(el.querySelector('button.on').dataset.v);
+  return ()=>v; }
+const getIns = seg('seg-ins'), getDoor = seg('seg-door'), getSys = seg('seg-sys');
+
+/* ---------- load ---------- */
+function calcLoad(){
+  const L=num('L'),W=num('W'),H=num('H'),Tr=num('Tr'),Ta=num('Ta');
+  const dT=Math.max(0,Ta-Tr);
+  const A=2*(L*W+L*H+W*H), V=L*W*H;
+  const U=getIns(), ACH=getDoor();
+  const q1=U*A*dT/1000;                       // kW
+  const q2=0.33*V*ACH*dT/1000;                // kW
+  let q3=0; const m=num('Pm');
+  if(m>0){ const c=parseFloat($('Pc').value), Tin=num('Pt'), h=Math.max(1,num('Ph'));
+    let e=m*c*Math.max(0,Tin-Tr);
+    if($('Pfrz').checked && Tr<0 && Tin>-2){ e += m*230; }
+    q3=e/(h*3.6)/1000; }                      // kJ -> kW
+  const q4=num('Np')*0.27 + num('Nl')/1000 + num('Nm');
+  const sub=q1+q2+q3+q4;
+  const total=sub*parseFloat($('Sf').value)*24/Math.max(8,num('Nh'));
+  $('b1').textContent=fmt(q1,2)+' ك.واط';
+  $('b2').textContent=fmt(q2,2)+' ك.واط';
+  $('b3').textContent=fmt(q3,2)+' ك.واط';
+  $('b4').textContent=fmt(q4,2)+' ك.واط';
+  $('b5').textContent=fmt(sub,2)+' → '+fmt(total,2)+' ك.واط';
+  $('r-kw').innerHTML=fmt(total,2)+' <small>ك.واط</small>';
+  $('r-tr').textContent=fmt(total/3.517,2);
+  $('r-btu').textContent=fmt(total*3412,0);
+  window.LOAD_KW=total; window.LOAD_TR=Tr; window.LOAD_TA=Ta;
+}
+/* ---------- pipe ---------- */
+const SIZES=['3/8"','1/2"','5/8"','7/8"','1-1/8"','1-3/8"','1-5/8"','2-1/8"','2-5/8"','3-1/8"'];
+// base table by kW (R404A, med temp, <=25m): [sucIdx, liqIdx, disIdx]
+const PT=[[1.5,0,0,0],[3,1,0,0],[6,2,1,1],[10,3,1,1],[16,4,2,2],[25,5,2,3],[40,6,3,4],[65,7,4,5],[100,8,5,6],[150,9,6,7]];
+function calcPipe(){
+  let cap=num('Pc2'); const u=$('Pu').value;
+  if(u==='tr') cap*=3.517; else if(u==='btu') cap/=3412;
+  const ref=$('Pref').value, len=num('Pl'), app=$('Papp').value;
+  let row=PT[PT.length-1];
+  for(const r of PT){ if(cap<=r[0]){ row=r; break; } }
+  let [_,si,li,di]=row;
+  const why=[];
+  // refrigerant corrections (capacity per size)
+  if(ref==='r410a'||ref==='r32'){ si=Math.max(0,si-1); why.push('الفريون عالي الضغط (R410A/R32) → سحب أصغر درجة'); }
+  if(ref==='r134a'){ why.push('R134a سعته الحجمية أقل → راجع الأداء الفعلي'); }
+  if(app==='low'){ si=Math.min(SIZES.length-1,si+1); why.push('تجميد: بخار أقل كثافة → سحب أكبر درجة'); }
+  if(len>25){ si=Math.min(SIZES.length-1,si+1); di=Math.min(SIZES.length-1,di+1); why.push('طول الخط أكبر من 25م → زودنا السحب والطرد درجة'); }
+  if(len>50){ si=Math.min(SIZES.length-1,si+1); why.push('طول الخط أكبر من 50م → درجة إضافية للسحب'); }
+  $('p-suc').textContent=SIZES[si]; $('p-liq').textContent=SIZES[li]; $('p-dis').textContent=SIZES[di];
+  $('p-why').textContent = 'سعة '+fmt(cap,1)+' ك.واط • '+ref.toUpperCase()+' • '+len+'م'+(why.length?(' — '+why.join('، ')):'');
+}
+/* ---------- gas ---------- */
+const REFF={r404a:1.05,r449a:1.03,r448a:1.03,r134a:1.10,r22:1.00,r407c:1.00,r410a:0.95,r32:0.85};
+function calcGas(){
+  const cap=num('Gc'), k1=getSys(), rho=REFF[$('Gref').value]||1;
+  const base=cap*k1*rho;
+  const line=parseFloat($('Glq').value)*num('Gll')*rho;
+  const tot=base+line;
+  $('g-b').textContent=fmt(base,2)+' كجم';
+  $('g-l').textContent=fmt(line,2)+' كجم';
+  $('g-out').innerHTML=fmt(tot,1)+' <small>كجم</small>';
+  $('g-rng').textContent=fmt(tot*0.75,1)+' – '+fmt(tot*1.25,1)+' كجم';
+}
+/* ---------- conversions ---------- */
+let lock=false;
+function conv(src){
+  if(lock) return; lock=true;
+  const set=(id,v)=>{$(id).value = v===''?'':String(Math.round(v*1000)/1000);};
+  if(src==='kw'||src==='tr'||src==='btu'||src==='hp'){
+    let kw=''; const v=num('c-'+src);
+    if($( 'c-'+src).value!==''){
+      if(src==='kw')kw=v; else if(src==='tr')kw=v*3.517; else if(src==='btu')kw=v/3412; else kw=v*2.64;
+      set('c-kw',kw); set('c-tr',kw/3.517); $('c-btu').value=String(Math.round(kw*3412)); set('c-hp',kw/2.64);
+    } else { set('c-kw','');set('c-tr','');set('c-btu','');set('c-hp',''); }
+  } else if(src==='c'){ const v=$('c-c').value; set('c-f', v===''?'':num('c-c')*9/5+32); }
+  else if(src==='f'){ const v=$('c-f').value; set('c-c', v===''?'':(num('c-f')-32)*5/9); }
+  else if(src==='bar'){ const v=$('c-bar').value; set('c-psi', v===''?'':num('c-bar')*14.5038); }
+  else if(src==='psi'){ const v=$('c-psi').value; set('c-bar', v===''?'':num('c-psi')/14.5038); }
+  lock=false;
+}
+/* ---------- equipment selection (v1.1) ---------- */
+const DATA={"EV":[{"m":"GCE 252G4 ED","q":2.87,"ref":"100001181"},{"m":"GCE 252E4 ED","q":3.29,"ref":"100001182"},{"m":"GCE 253G4 ED","q":4.18,"ref":"100001183"},{"m":"GCE 253E4 ED","q":4.83,"ref":"100001184"},{"m":"GCE 312F4 ED","q":6.33,"ref":"100001185"},{"m":"GCE 352E4 ED","q":7.99,"ref":"100001186"},{"m":"GCE 314F4 ED","q":12.77,"ref":"100001187"},{"m":"CTE 502E4 ED","q":22.5,"ref":"100001188"},{"m":"CTE 502A4 ED","q":26.7,"ref":"100001189"},{"m":"CTE 503E4 ED","q":32.7,"ref":"100001190"}],"UN":[{"b":"Bitzer","m":"LH84/4FES-5Y","c":"4FES-5Y-20D","cs":"100006449","ref":"100006270","d":{"0":10.85,"-5":9.34,"-10":7.93,"-15":6.64,"-20":5.46,"-25":4.4,"-30":3.48,"-35":2.68,"-40":2.0},"inf":0,"amb":43},{"b":"Bitzer","m":"LH84/4DES-5Y","c":"4DES-5Y-20D","cs":"100006459","ref":"100006271","d":{"-5":12.67,"-10":10.91,"-15":9.23,"-20":7.68,"-25":6.26,"-30":4.99,"-35":3.86,"-40":2.9},"inf":0,"amb":43},{"b":"Bitzer","m":"LH104/4DES-7Y","c":"4DES-7Y-20D","cs":"100006450","ref":"100006272","d":{"0":15.89,"-5":13.72,"-10":11.68,"-15":9.79,"-20":8.07,"-25":6.52,"-30":5.15,"-35":3.97,"-40":2.96},"inf":0,"amb":43},{"b":"Bitzer","m":"LH104/4TES-9Y","c":"4TES-9Y-20D","cs":"100006460","ref":"100006273","d":{"-10":15.49,"-15":13.12,"-20":10.87,"-25":8.79,"-30":6.91,"-35":5.24,"-40":3.79},"inf":0,"amb":43},{"b":"Bitzer","m":"LH114/4TES-12Y","c":"4TES-12Y-20D","cs":"100006452","ref":"100006274","d":{"-10":16.32,"-15":13.7,"-20":11.27,"-25":9.05,"-30":7.08,"-35":5.35,"-40":3.87},"inf":0,"amb":43},{"b":"Bitzer","m":"LH114/4PES-12Y","c":"4PES-12Y-20D","cs":"100006461","ref":"100006275","d":{"-10":17.48,"-15":14.7,"-20":12.07,"-25":9.65,"-30":7.47,"-35":5.54,"-40":3.88},"inf":0,"amb":43},{"b":"Bitzer","m":"LH135/4PES-15Y","c":"4PES-15Y-20D","cs":"100006453","ref":"100006276","d":{"0":29.5,"-5":25.0,"-10":20.8,"-15":17.05,"-20":13.67,"-25":10.69,"-30":8.11,"-35":5.92,"-40":4.08},"inf":0,"amb":43},{"b":"Bitzer","m":"LH44/2GES-2Y","c":"2GES-2Y-20D","cs":"100006447","ref":"100006266","d":{"0":4.07,"-5":3.51,"-10":2.98,"-15":2.49,"-20":2.04,"-25":1.63,"-30":1.25,"-35":0.93,"-40":0.645},"inf":1,"amb":43},{"b":"Bitzer","m":"LH44/2FES-2Y","c":"2FES-2Y-20D","cs":"100006457","ref":"100006267","d":{"-5":3.97,"-10":3.42,"-15":2.89,"-20":2.38,"-25":1.91,"-30":1.49,"-35":1.1,"-40":0.755},"inf":1,"amb":43},{"b":"Bitzer","m":"LH64/2DES-3Y","c":"2DES-3Y-20D","cs":"100006448","ref":"100006268","d":{"0":8.0,"-5":6.9,"-10":5.86,"-15":4.89,"-20":4.01,"-25":3.21,"-30":2.49,"-35":1.85,"-40":1.3},"inf":1,"amb":43},{"b":"Bitzer","m":"LH64/2CES-3Y","c":"2CES-3Y-20D","cs":"100006458","ref":"100006269","d":{"-5":8.02,"-10":6.89,"-15":5.83,"-20":4.83,"-25":3.92,"-30":3.09,"-35":2.34,"-40":1.69},"inf":1,"amb":43},{"b":"Bock","m":"SHGX12P/75-4SL","ref":"100001206","amb":0,"t":{"50":{"5":null,"0":null,"-5":2.95,"-10":2.45,"-15":2.0,"-20":1.6,"-25":1.26,"-30":0.956},"46":{"5":4.46,"0":3.81,"-5":3.21,"-10":2.67,"-15":2.19,"-20":1.76,"-25":1.38,"-30":1.06},"43":{"5":4.73,"0":4.04,"-5":3.41,"-10":2.84,"-15":2.33,"-20":1.88,"-25":1.48,"-30":1.14}}},{"b":"Bock","m":"SHGX12P/110-4SL","ref":"100001207","amb":0,"t":{"50":{"5":null,"0":null,"-5":null,"-10":null,"-15":2.6,"-20":2.12,"-25":1.69,"-30":1.32},"46":{"5":null,"0":null,"-5":4.08,"-10":3.45,"-15":2.87,"-20":2.34,"-25":1.88,"-30":1.46},"43":{"5":null,"0":5.09,"-5":4.36,"-10":3.69,"-15":3.08,"-20":2.52,"-25":2.02,"-30":1.57}}},{"b":"Bock","m":"SHGX22e/125-4SL","ref":"100001208","amb":0,"t":{"50":{"5":null,"0":null,"-5":null,"-10":null,"-15":null,"-20":2.32,"-25":1.79,"-30":1.33},"46":{"5":null,"0":null,"-5":4.93,"-10":4.13,"-15":3.38,"-20":2.7,"-25":2.1,"-30":1.57},"43":{"5":null,"0":6.31,"-5":5.38,"-10":4.52,"-15":3.71,"-20":2.97,"-25":2.31,"-30":1.73}}},{"b":"RIME","m":"RLUM-B021Y-1BS","c":"2GES-2Y-20D","k":"chiller","hp":"2","d":{"0":4.07,"-5":3.51,"-10":2.98,"-15":2.49,"-20":2.04,"-25":1.63,"-30":1.25,"-35":0.93,"-40":0.645},"ref":"100006522","stk":57,"amb":43},{"b":"RIME","m":"RLUM-B030Y-1ES","c":"2DES-3Y-20D","k":"chiller","hp":"3","d":{"0":8.0,"-5":6.9,"-10":5.86,"-15":4.89,"-20":4.01,"-25":3.21,"-30":2.49,"-35":1.85,"-40":1.3},"ref":"100006523","stk":22,"amb":43},{"b":"RIME","m":"RLUM-B050Y-1FS","c":"4FES-5Y-20D","k":"chiller","hp":"5","d":{"0":10.85,"-5":9.34,"-10":7.93,"-15":6.64,"-20":5.46,"-25":4.4,"-30":3.48,"-35":2.68,"-40":2.0},"ref":"100006524","stk":14,"amb":43},{"b":"RIME","m":"RLUM-B070Y-2BS","c":"4DES-7Y-20D","k":"chiller","hp":"7","d":{"0":15.89,"-5":13.72,"-10":11.68,"-15":9.79,"-20":8.07,"-25":6.52,"-30":5.15,"-35":3.97,"-40":2.96},"ref":"100006525","stk":15,"amb":43},{"b":"RIME","m":"RLUM-B120Y-2DS","c":"4TES-12Y-20D","k":"chiller","hp":"12","d":{"-10":16.32,"-15":13.7,"-20":11.27,"-25":9.05,"-30":7.08,"-35":5.35,"-40":3.87},"ref":"100006527","stk":5,"amb":43},{"b":"RIME","m":"RLUM-B150Y-2DS","c":"4PES-15Y-20D","k":"chiller","hp":"15","d":{"0":29.5,"-5":25.0,"-10":20.8,"-15":17.05,"-20":13.67,"-25":10.69,"-30":8.11,"-35":5.92,"-40":4.08},"ref":"100006528","stk":4,"amb":43},{"b":"RIME","m":"RLUL-B020Y-1BS","c":"2FES-2Y-20D","k":"freezer","hp":"2","d":{"-5":3.97,"-10":3.42,"-15":2.89,"-20":2.38,"-25":1.91,"-30":1.49,"-35":1.1,"-40":0.755},"ref":"100006532","stk":0,"amb":43},{"b":"RIME","m":"RLUL-B030Y-1DS","c":"2CES-3Y-20D","k":"freezer","hp":"3","d":{"-5":8.02,"-10":6.89,"-15":5.83,"-20":4.83,"-25":3.92,"-30":3.09,"-35":2.34,"-40":1.69},"ref":"100006533","stk":52,"amb":43},{"b":"RIME","m":"RLUL-B050Y-1FS","c":"4DES-5Y-20D","k":"freezer","hp":"5","d":{"-5":12.67,"-10":10.91,"-15":9.23,"-20":7.68,"-25":6.26,"-30":4.99,"-35":3.86,"-40":2.9},"ref":"100006534","stk":19,"amb":43},{"b":"RIME","m":"RLUL-B090Y-2BS","c":"4TES-9Y-20D","k":"freezer","hp":"9","d":{"-10":15.49,"-15":13.12,"-20":10.87,"-25":8.79,"-30":6.91,"-35":5.24,"-40":3.79},"ref":"100006535","stk":5,"amb":43},{"b":"RIME","m":"RLUL-B120Y-2BS","c":"4PES-12Y-20D","k":"freezer","hp":"12","d":{"-10":17.48,"-15":14.7,"-20":12.07,"-25":9.65,"-30":7.47,"-35":5.54,"-40":3.88},"ref":"100006536","stk":20,"amb":43},{"b":"RIME","m":"RLUL-B020Y-1CRS","c":"2FES-2Y-20D","k":"freezer","hp":"2","d":{"-5":3.97,"-10":3.42,"-15":2.89,"-20":2.38,"-25":1.91,"-30":1.49,"-35":1.1,"-40":0.755},"ref":"100007762","stk":25,"amb":43}],"ACC":{"dr":[{"c":"023Z452391","n":"Filter Drier 1/2 ODS DCL164S","u":"https://store.danfoss.com/en/p/023z452391","s":"1/2","f":26.6,"t":"DCL 164S"},{"c":"023Z4521","n":"Hermetic filter drier, DCL, 163S, 3/8\", Solder","u":"https://store.danfoss.com/en/p/023z4521","s":"3/8","f":18.1,"t":"DCL 163S"},{"c":"023Z5010","n":"Hermetic filter drier, Steel, DCL-165, Flare, 5/8\"","u":"https://store.danfoss.com/en/p/023z5010","s":"5/8","f":38.7,"t":"DCL 165"},{"c":"023Z4533","n":"Hermetic filter drier, DCL-306S, Solder, 3/4\"","u":"https://store.danfoss.com/en/p/023z4533","s":"3/4","f":59.0,"t":"DCL 306S"},{"c":"023Z5011","n":"Hermetic filter drier, DCL-166, Steel, Flare, 3/4\", 02Z","u":"https://store.danfoss.com/en/p/023z5011","s":"3/4","f":42.5,"t":"DCL 166"},{"c":"023Z4534","n":"Hermetic filter drier, DCL-307S, Solder, 7/8\"","u":"https://store.danfoss.com/en/p/023z4534","s":"7/8","f":59.9,"t":"DCL 307S"},{"c":"023Z0014","n":"Hermetic filter drier, DCL-305, Steel, Flare, 5/8\"","u":"https://store.danfoss.com/en/p/023z0014","s":"5/8","f":45.4,"t":"DCL 305"},{"c":"023Z452491","n":"Hermetic filter drier, DCL-165S - 5/8\", Solder","u":"https://store.danfoss.com/en/p/023z452491","s":"5/8","f":38.7,"t":"DCL 165S"},{"c":"023Z4514","n":"Hermetic filter drier, DCL, Solder, DCL-083S, 3/8\"","u":"https://store.danfoss.com/en/p/023z4514","s":"3/8","f":16.0,"t":"DCL 083S"},{"c":"023Z504591","n":"Hermetic Filter Drier DML 165, Flare, 5/8\"","u":"https://store.danfoss.com/en/p/023z504591","s":"5/8","f":38.7,"t":"DML 165"},{"c":"023Z503591","n":"Hermetic filter drier, DML032 - 1/4\"","u":"https://store.danfoss.com/en/p/023z503591","s":"1/4","f":5.8,"t":"DML 032"},{"c":"023Z504391","n":"Hermetic filter drier, Steel, Flare, 3/8\", DML 163","u":"https://store.danfoss.com/en/p/023z504391","s":"3/8","f":18.1,"t":"DML 163"},{"c":"023Z0013","n":"Hermetic filter drier, Steel, 1/2\", Flare, DCL304","u":"https://store.danfoss.com/en/p/023z0013","s":"1/2","f":32.9,"t":"DCL 304"},{"c":"023Z4530","n":"Hermetic filter drier, DCL, 304S - 1/2\" - SOLDER","u":"https://store.danfoss.com/en/p/023z4530","s":"1/2","f":32.9,"t":"DCL 304S"}],"sol":[{"c":"032F1204","n":"Solenoid Valve ODS 3/8 EVR3","u":"https://store.danfoss.com/en/p/032f1204","s":"3/8","kv":0.27,"t":"EVR 3"},{"c":"032L1209","n":"Solenoid valve ODS 1/2 EVR6","u":"https://store.danfoss.com/en/p/032l1209","s":"1/2","kv":1.0,"t":"EVR 6"},{"c":"032L8098","n":"Solenoid valve, EVR 10, NC, Flare, 5/8\"","u":"https://store.danfoss.com/en/p/032l8098","s":"5/8","kv":2.2,"t":"EVR 10"},{"c":"032L8095","n":"Solenoid valve, EVR 10, NC, Flare, 1/2\"","u":"https://store.danfoss.com/en/p/032l8095","s":"1/2","kv":2.2,"t":"EVR 10"},{"c":"032L8079","n":"Solenoid valve, EVR 6, Flare, 1/2\", NC","u":"https://store.danfoss.com/en/p/032l8079","s":"1/2","kv":1.0,"t":"EVR 6"},{"c":"032L8101","n":"Solenoid valve, EVR 15, Flare, 5/8\", NC","u":"https://store.danfoss.com/en/p/032l8101","s":"5/8","kv":2.97,"t":"EVR 15"},{"c":"032L1244","n":"Solenoid valve, EVR 20, Solder, ODF, 1-1/8\", NC","u":"https://store.danfoss.com/en/p/032l1244","s":"1 1/8","kv":6.0,"t":"EVR 20"},{"c":"032L1225","n":"Solenoid valve, EVR 15, Solder, ODF, 7/8\", NC","u":"https://store.danfoss.com/en/p/032l1225","s":"7/8","kv":3.3,"t":"EVR 15"},{"c":"032L8072","n":"Solenoid valve, EVR 6, Flare, 3/8\", NC","u":"https://store.danfoss.com/en/p/032l8072","s":"3/8","kv":1.0,"t":"EVR 6"},{"c":"032L1214","n":"Solenoid valve, EVR 10, NC, Solder, 5/8\"","u":"https://store.danfoss.com/en/p/032l1214","s":"5/8","kv":2.2,"t":"EVR 10"}],"sg":[{"c":"014-0008","n":"Sight glass SGI 10, 3/8\" -Flare","u":"https://store.danfoss.com/en/p/014-0008","s":"3/8","t":"SGI 10","r404":false},{"c":"014-0009","n":"Sight glass SGI 12 1/2\" - Flare","u":"https://store.danfoss.com/en/p/014-0009","s":"1/2","t":"SGI 12","r404":false},{"c":"014-0130","n":"Sight Glass, SGI 22s, Solder, 7/8\"","u":"https://store.danfoss.com/en/p/014-0130","s":"7/8","t":"SGI 22s","r404":false},{"c":"014-0182","n":"Sight Glass, SGN 10s, Solder, 3/8\"","u":"https://store.danfoss.com/en/p/014-0182","s":"3/8","t":"SGN 10s","r404":true},{"c":"014-0036","n":"Sight glass, SGI 12s, Solder -1/2-S","u":"https://store.danfoss.com/en/p/014-0036","s":"1/2","t":"SGI 12s","r404":false},{"c":"014-0044","n":"Sight glass, SGI 16s, Solder, 5/8-S","u":"https://store.danfoss.com/en/p/014-0044","s":"5/8","t":"SGI 16s","r404":false},{"c":"014-0183","n":"Sight glass, SGN 12S, 1/2\" - Solder","u":"https://store.danfoss.com/en/p/014-0183","s":"1/2","t":"SGN 12s","r404":true},{"c":"014-0184","n":"Sight glass, SGN 16S, 5/8\", Solder","u":"https://store.danfoss.com/en/p/014-0184","s":"5/8","t":"SGN 16s","r404":true},{"c":"014L0187","n":"Sight glass SGP 22s N-1.1/8","u":"https://store.danfoss.com/en/p/014l0187","s":"1 1/8","t":"SGP 22s N","r404":true}],"bv":[{"c":"009L7021","n":"Shut-off ball valve, GBC 10s, Solder - 3/8\"","u":"https://store.danfoss.com/en/p/009l7021","s":"3/8","kv":8.04,"t":"GBC 10s"},{"c":"009L7023","n":"Shut-off ball valve, GBC 16s - Solder - 5/8\"","u":"https://store.danfoss.com/en/p/009l7023","s":"5/8","kv":15.66,"t":"GBC 16s"},{"c":"009L7056","n":"Shut-off ball valve, GBC 28s, Solder, 1-1/8\"","u":"https://store.danfoss.com/en/p/009l7056","s":"1 1/8","kv":62.25,"t":"GBC 28s"},{"c":"009L7057","n":"Shut-off ball valve, GBC 35s - Solder - 1-3/8\"","u":"https://store.danfoss.com/en/p/009l7057","s":"1 3/8","kv":92.96,"t":"GBC 35s"},{"c":"009L7058","n":"Shut-off ball valve, GBC 42s - Solder - 1-5/8\"","u":"https://store.danfoss.com/en/p/009l7058","s":"1 5/8","kv":134.76,"t":"GBC 42s"},{"c":"009L7059","n":"Shut-off ball valve, GBC 54s, Solder - 2-1/8\"","u":"https://store.danfoss.com/en/p/009l7059","s":"2 1/8","kv":240.11,"t":"GBC 54s"},{"c":"009L7022","n":"Shut-off Ball Valve, GBC 12s - Solder, 1/2 \"","u":"https://store.danfoss.com/en/p/009l7022","s":"1/2","kv":13.17,"t":"GBC 12s"},{"c":"009L7025","n":"Shut-off Ball Valve, GBC 22s, Solder - 7/8\"","u":"https://store.danfoss.com/en/p/009l7025","s":"7/8","kv":33.34,"t":"GBC 22s"},{"c":"009L7024","n":"Shut-off ball valve, GBC 18s - Solder, 3/4 \"","u":"https://store.danfoss.com/en/p/009l7024","s":"3/4","kv":21.93,"t":"GBC 18s"}],"coil":[{"c":"018F6732","n":"Coil BE230CS","u":"https://store.danfoss.com/en/p/018f6732","t":"BE230CS","v":"220 V to 230 V"},{"c":"018F6715","n":"Solenoid coil, BE024BS, Terminal box, Supply voltage [V] AC: 24, 60 Hz","u":"https://store.danfoss.com/en/p/018f6715","t":"BE024BS","v":"24 V"}],"sw":[{"c":"060-117366","n":"Pressure switch KP5 MANUAL","u":"https://store.danfoss.com/en/p/060-117366","t":"KP5"},{"c":"060-117166","n":"Pressure switch - KP5 AUTO","u":"https://store.danfoss.com/en/p/060-117166","t":"KP5"},{"c":"060-124366","n":"Pressure switch, Model: KP15, MANUAL","u":"https://store.danfoss.com/en/p/060-124366","t":"KP15"},{"c":"060-110366","n":"Pressure Switch, KP1, MANUAL","u":"https://store.danfoss.com/en/p/060-110366","t":"KP1"},{"c":"060B016991","n":"Differential pressure switch, MP54","u":"https://store.danfoss.com/en/p/060b016991","t":"MP54"},{"c":"060-124166","n":"Pressure switch KP15, AUTO","u":"https://store.danfoss.com/en/p/060-124166","t":"KP15"}],"ctl":[{"c":"080G3458","n":"Electronic refrigerat. control, ERC 213","u":"https://store.danfoss.com/en/p/080g3458"}]},"TXV":[{"c":"068Z3400","n":"Thermostatic expansion valve, T 2, R404A/R507A, Flare"},{"c":"068Z3403","n":"Thermostatic expansion valve, TE 2, R404A/R507A - Flare"},{"c":"068Z3414","n":"Thermostatic expansion valve, T 2, R404A/R507A, Flare"}],"ORF":{"01":"068-2010","02":"068-2015","03":"068-2006","05":"068-2008"},"EVX":[{"t":"e","b":"Thermokey","m":"PH13044D6EMS","f":1,"ref":"100006335","stk":0},{"t":"e","b":"Thermokey","m":"PH23044D6EMS","f":2,"ref":"100006336","stk":0},{"t":"e","b":"Thermokey","m":"PH33044D6EMS","f":3,"ref":"100006337","stk":0},{"t":"e","b":"Thermokey","m":"PH33546D6EMS","f":3,"ref":"100006338","stk":0},{"t":"e","b":"Thermokey","m":"PM24068D6EMS","f":2,"ref":"100006339","stk":0},{"t":"e","b":"Thermokey","m":"PM34068D6EMS","f":3,"ref":"100006340","stk":0},{"t":"e","b":"Thermokey","m":"PM44068D6EMS","f":4,"ref":"100006341","stk":0},{"t":"e","b":"Thermokey","m":"LCX35085008","f":3,"ref":"100006342","stk":0},{"t":"e","b":"Thermokey","m":"LCX45085008","f":4,"ref":"100006343","stk":0},{"t":"e","b":"Thermoway","m":"TEC D 045 A11- D6","f":1,"ref":"100006348","stk":0},{"t":"e","b":"Thermoway","m":"TEC C 035 A12- D6","f":2,"ref":"100006349","stk":0},{"t":"e","b":"Thermoway","m":"TEC C 035 A13- J6","f":3,"ref":"100006350","stk":0},{"t":"e","b":"Thermoway","m":"TEC C 050 A12- J10","f":4,"ref":"100006354","stk":0},{"t":"e","b":"Thermoway","m":"TEC S 035 A12- D4","f":2,"ref":"100006798","stk":1},{"t":"e","b":"Thermoway","m":"TEC S 035 A13- D4","f":3,"ref":"100006799","stk":5},{"t":"e","b":"Thermoway","m":"TEC S 035 A14- D6","f":4,"ref":"100006800","stk":5},{"t":"e","b":"Thermoway","m":"TEC D 035 A11- D4","f":1,"ref":"100006801","stk":4},{"t":"e","b":"Thermoway","m":"TEC D 045 A11- J6","f":1,"ref":"100006802","stk":4},{"t":"e","b":"Thermoway","m":"TEC C 035 A12- D6","f":2,"ref":"100006803","stk":39},{"t":"e","b":"Thermoway","m":"TEC C 035 A13- D6","f":3,"ref":"100006804","stk":35},{"t":"e","b":"Thermoway","m":"TEC C 045 A12- J6","f":2,"ref":"100006805","stk":15},{"t":"e","b":"Thermoway","m":"TEC C 050 A12- J8","f":2,"ref":"100006806","stk":12},{"t":"e","b":"Thermoway","m":"TEC C 050 A13- J8","f":3,"ref":"100006807","stk":25},{"t":"e","b":"Thermoway","m":"TEC C 050 A14- J8","f":4,"ref":"100006808","stk":10},{"t":"e","b":"EBM","m":"EBM RCE230.6.4S-60HZ-FG","f":0,"ref":"100007553","stk":1},{"t":"e","b":"EBM","m":"EBM RCE330.6.7S-60HZ-EX","f":0,"ref":"100007554","stk":1}],"UNX":[{"t":"u","m":"RLUM-B090Y-2CS","c":"4CES-9Y-20D","k":"chiller","hp":"9","ref":"100006526","stk":10},{"t":"u","m":"RLUM-B200Y-4AS","c":"4NE-20Y-20D","k":"chiller","hp":"20","ref":"100006529","stk":4},{"t":"u","m":"RLUM-B250Y-4BS","c":"4HE-25Y-20D","k":"chiller","hp":"25","ref":"100006530","stk":4},{"t":"u","m":"RLUM-B350Y-4DS","c":"6HE-35Y-20D","k":"chiller","hp":"35","ref":"100006531","stk":0},{"t":"u","m":"RLUL-B140Y-2CS","c":"4NES-14Y-20D","k":"freezer","hp":"14","ref":"100006537","stk":3},{"t":"u","m":"RLUL-B150Y-2DS","c":"4JE-15Y-20D","k":"freezer","hp":"15","ref":"100006538","stk":19},{"t":"u","m":"RLUL-B180Y-2DS","c":"4HE-18Y-20D","k":"freezer","hp":"18","ref":"100006539","stk":0},{"t":"u","m":"RLUL-B230Y-4AS","c":"4GE-23Y-20D","k":"freezer","hp":"23","ref":"100006540","stk":22},{"t":"u","m":"RLUL-B281Y-4BS","c":"6HE-28Y-20D","k":"freezer","hp":"28","ref":"100006541","stk":2},{"t":"u","m":"RLUL-B340Y-4CS","c":"6GE-34Y-20D","k":"freezer","hp":"34","ref":"100006542","stk":5}],"CX":[{"m":"4CES-9Y","hp":"9","k":"Chiller","ref":"100006451","stk":2},{"m":"4NE-20Y","hp":"20","k":"Chiller","ref":"100006454","stk":2},{"m":"4HE-25Y","hp":"25","k":"Chiller","ref":"100006455","stk":4},{"m":"6HE-35Y","hp":"35","k":"Chiller","ref":"100006456","stk":0},{"m":"4NES-14Y","hp":"14","k":"Freezer","ref":"100006462","stk":2},{"m":"4JE-15Y","hp":"15","k":"Freezer","ref":"100006463","stk":2},{"m":"4HE-18Y","hp":"18","k":"Freezer","ref":"100006464","stk":2},{"m":"4GE-23Y","hp":"23","k":"Freezer","ref":"100006465","stk":1},{"m":"6HE-28Y","hp":"28","k":"Freezer","ref":"100006466","stk":1},{"m":"6GE-34Y","hp":"34","k":"Freezer","ref":"100006467","stk":2}]};
+const ORFCAP={ // Danfoss T2/TE2, R404A/R507, dP 8 bar, kW, by evaporating temp
+  '0':{'01':2.1,'02':3.1,'03':5.6,'04':8.3,'05':10.5,'06':12.9},
+  '-10':{'01':1.8,'02':2.6,'03':4.7,'04':7.0,'05':8.8,'06':10.8},
+  '-20':{'01':1.5,'02':2.1,'03':3.8,'04':5.6,'05':7.2,'06':8.8}};
+const ORFSTOCK={'01':'068-2010','02':'068-2015','03':'068-2006','05':'068-2008'};
+const ORFNOT={'04':'068-2007','06':'068-2009'};
+function interp(d,te){
+  const ks=Object.keys(d).map(Number).filter(k=>d[k]!=null&&d[k]!==undefined).sort((a,b)=>b-a);
+  if(!ks.length||te>ks[0]+1e-9||te<ks[ks.length-1]-1e-9) return null;
+  for(let i=0;i<ks.length;i++){ if(Math.abs(te-ks[i])<1e-9) return d[ks[i]];
+    if(i<ks.length-1&&te<ks[i]&&te>ks[i+1]){ const f=(te-ks[i+1])/(ks[i]-ks[i+1]); return d[ks[i+1]]+f*(d[ks[i]]-d[ks[i+1]]); } }
+  return null;
+}
+function unitCap(u,te,amb){
+  const der=(a,base)=>Math.max(0.5,1-0.022*(a-base));
+  if(u.d){ const c=interp(u.d,te); if(c==null) return null;
+    return {q: amb>43? c*der(amb,43):c, est: amb>43}; }
+  const T=u.t; const A=['43','46','50'].filter(a=>T[a]); const cs={};
+  A.forEach(a=>{ const c=interp(T[a],te); if(c!=null) cs[a]=c; });
+  if(amb<=43){ if(cs['43']==null) return null; return {q:cs['43'],est:false}; }
+  if(amb<=46){ if(cs['43']==null||cs['46']==null) return null; const f=(amb-43)/3; return {q:cs['43']+f*(cs['46']-cs['43']),est:false}; }
+  if(amb<=50){ if(cs['46']==null||cs['50']==null) return null; const f=(amb-46)/4; return {q:cs['46']+f*(cs['50']-cs['46']),est:false}; }
+  if(cs['50']==null) return null; return {q:cs['50']*der(amb,50),est:true};
+}
+function tag(t,c){ return '<span style="display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:8px;margin:1px 2px;background:'+(c||'#1d3a52')+';color:#d7ecfa">'+t+'</span>'; }
+function copyTxt(t){ try{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }catch(e){} }
+window.cp=function(el,t){ copyTxt(t); const o=el.textContent; el.textContent='تم النسخ ✓'; setTimeout(()=>el.textContent=o,900); };
+function codeBtn(c){ return '<b style="color:#6fd3f7;cursor:pointer;direction:ltr;display:inline-block" onclick="cp(this,\''+c+'\')">'+c+'</b>'; }
+function box(inner,best){ return '<div style="background:#1d2a3d;border:1px solid '+(best?'#2f9e5f':'#2a3a52')+';border-radius:11px;padding:10px;margin:8px 0;font-size:13px;line-height:1.8">'+inner+'</div>'; }
+const SIZEKEY=['3/8','1/2','5/8','7/8','1 1/8','1 3/8','1 5/8','2 1/8','2 5/8','3 1/8'];
+function sizeIdx(cap){ let row=PT[PT.length-1]; for(const r of PT){ if(cap<=r[0]){row=r;break;} } return row; }
+function calcSel(){
+  const loadKw=window.LOAD_KW||0, loadTr=(window.LOAD_TR!=null?window.LOAD_TR:4), loadTa=(window.LOAD_TA!=null?window.LOAD_TA:42);
+  const need=$('Sq').value!==''?num('Sq'):loadKw;
+  const Tr=$('Str').value!==''?num('Str'):loadTr;
+  const amb=$('Samb').value!==''?num('Samb'):loadTa;
+  const dt=parseFloat($('Sdt').value);
+  const te=$('Ste').value!==''?num('Ste'):(Tr-dt);
+  $('s-cond').innerHTML='المطلوب: <b>'+fmt(need,2)+' ك.واط</b> • الغرفة '+fmt(Tr,0)+'°م • التبخير <b>'+fmt(te,1)+'°م</b> • خارجي '+fmt(amb,0)+'°م';
+  if(!(need>0)){ $('s-ev').innerHTML='اكتب السعة المطلوبة'; $('s-un').innerHTML=''; $('s-acc').innerHTML=''; return; }
+  /* ---- evaporators ---- */
+  let h='';
+  const warn=[];
+  if(Tr<1) warn.push('المبخرات الموجودة في قايمة مخزونك (GCE وCTE بتباعد زعانف 4مم) للغرف فوق +1°م (CTE فوق +2°م). مفيش مبخر تجميد في القايمة، فاختيار المبخر هنا غير مناسب للتجميد.');
+  const opts=[]; const seen={};
+  for(let n=1;n<=4;n++){
+    const c=DATA.EV.map(e=>({e:e,q:e.q*dt/8*n})).filter(x=>x.q>=need).sort((a,b)=>a.q-b.q)[0];
+    if(c&&!seen[c.e.m]){ seen[c.e.m]=1; opts.push({n:n,e:c.e,q:c.q}); }
+  }
+  if(Tr<1){ opts.length=0; }
+  else if(!opts.length) h+=box('أكبر مبخر × 4 مش كفاية للسعة دي. استخدم أكتر من مبخر أو راجع Modine.');
+  opts.slice(0,3).forEach((o,i)=>{
+    h+=box((i===0?tag('الأنسب','#1f5a3a'):tag('بديل'))+' <b>'+o.n+' × '+o.e.m+'</b><br>السعة الكلية عند DT1 = '+dt+'°م: <b>'+fmt(o.q,2)+' ك.واط</b> ('+fmt(need/o.q*100,0)+'% تحميل)<br>'+tag('كود داخلي '+o.e.ref)+tag('من بيانات Modine')+(o.n>1?tag('وزّع المبخرات بالتساوي'):''),i===0);
+  });
+  warn.forEach(w=>{ h+='<div class="note">⚠️ '+w+'</div>'; });
+  h+='<div class="note">سعة المبخر الاسمية لـ R404A عند تبخير −8°م وDT1=8°م. للقيم التانية اتحسبت بالتناسب مع DT1 (تقدير). تحقق من Modine قبل الشراء.</div>';
+  h+=evxBox(); $('s-ev').innerHTML=h;
+  window.__EVN=opts.length?opts[0].n:1;
+  /* ---- units ---- */
+  let u='';
+  const res=[]; let nodata=0;
+  DATA.UN.forEach(x=>{ const c=unitCap(x,te,amb); if(c==null) nodata++; else res.push({x:x,c:c.q,est:c.est}); });
+  const fit=res.filter(r=>r.c>=need).sort((a,b)=>a.c-b.c);
+  if(fit.length){
+    fit.slice(0,6).forEach((r,i)=>{ u+=unitBox(r,need,i===0,1); });
+  } else {
+    [2,3].forEach(n=>{ const f=res.filter(r=>r.c*n>=need).sort((a,b)=>a.c-b.c)[0]; if(f) u+=unitBox(f,need,false,n); });
+    if(!u) u='<div class="note">مفيش وحدة في بيانات المخزون تغطي السعة دي عند الظروف دي (حتى وحدتين أو تلاتة).</div>';
+    else u='<div class="note" style="color:#9fd3f7;background:#112334;border-color:#1f4a63">مفيش وحدة واحدة كفاية. البدائل بوحدتين أو تلاتة:</div>'+u;
+  }
+  if(te>0||te<-40) u+='<div class="note">⚠️ درجة التبخير '+fmt(te,0)+'°م خارج نطاق جداول الوحدات (من −40 لـ 0 تقريباً).</div>';
+  else if(nodata) u+='<div class="note">'+nodata+' وحدة من المخزون ما عندهاش بيانات عند درجة التبخير دي في المصادر المجانية (الجداول مش بتغطي كل الدرجات لكل وحدة).</div>';
+  u+='<div class="note">وحدات مخزونك اللي ما لقيتش لها بيانات سعة R404A في المصادر المجانية: SHGX22e/160 و190، SHGX34e/315 و380، SHGX44e/475 و565، SHGX56e/850 و995، LH135/4JE-15Y و4GE-23Y و4HE-25Y، LH265E. اختارها من Coolselector أو كتالوج الشركة.</div>';
+  u+=unxBox(); $('s-un').innerHTML=u;
+  /* ---- accessories ---- */
+  accessories(need,te,window.__EVN||1);
+  src();
+}
+function evxBox(){
+  let r='<details style="margin-top:8px"><summary style="cursor:pointer;color:#6fd3f7;font-size:13px">مبخرات من برنامج عروض الأسعار ('+DATA.EVX.length+') بدون بيانات سعة</summary><div class="note">دي مبخرات Thermoway وThermokey وEBM الموجودة في برنامج عروض الأسعار. القايمة ما فيهاش سعة ك.واط ولا قدرت أحصل عليها من مصدر مجاني موثوق، فالتطبيق مش بيختارها تلقائي ولا حطيت لها رقم تقديري. اختار من كتالوج المصنع.</div>';
+  ['Thermoway','Thermokey','EBM'].forEach(b=>{ const L=DATA.EVX.filter(e=>e.b===b); if(!L.length) return;
+    r+='<div style="margin-top:6px;font-size:12.5px"><b>'+b+'</b></div>';
+    L.forEach(e=>{ r+='<div style="font-size:12.5px;line-height:1.9"><span style="direction:ltr;display:inline-block">'+e.m+'</span>'+(e.f?' • '+e.f+' مروحة':'')+' '+codeBtn(e.ref)+' '+tag(e.stk>0?'المخزون: '+e.stk:'المخزون: 0','#33404f')+'</div>'; }); });
+  return r+'</details>';
+}
+function unxBox(){
+  let r='<details style="margin-top:8px"><summary style="cursor:pointer;color:#6fd3f7;font-size:13px">وحدات RIME وكمبروسورات من عروض الأسعار بدون بيانات سعة</summary><div class="note">وحدات RIME دي كمبروسورها ما لقيتش له جدول سعة R404A مجاني، فالتطبيق مش بيختارها. راجع Bitzer Software.</div>';
+  DATA.UNX.forEach(e=>{ r+='<div style="font-size:12.5px;line-height:1.9"><span style="direction:ltr;display:inline-block">RIME '+e.m+'</span> '+e.hp+' حصان '+(e.k==='freezer'?'تجميد':'تبريد')+' • '+e.c.replace('-20D','')+' '+codeBtn(e.ref)+' '+tag(e.stk>0?'المخزون: '+e.stk:'المخزون: 0','#33404f')+'</div>'; });
+  DATA.CX.forEach(e=>{ r+='<div style="font-size:12.5px;line-height:1.9"><span style="direction:ltr;display:inline-block">Bitzer '+e.m+'</span> '+e.hp+' حصان '+(e.k==='Freezer'?'تجميد':'تبريد')+' (كمبروسور فقط) '+codeBtn(e.ref)+' '+tag(e.stk>0?'المخزون: '+e.stk:'المخزون: 0','#33404f')+'</div>'; });
+  return r+'</details>';
+}
+function unitBox(r,need,best,n){
+  const x=r.x; const tot=r.c*n;
+  let s=(best?tag('الأنسب','#1f5a3a'):tag('بديل'))+' <b>'+(n>1?n+' × ':'')+x.b+' '+x.m+'</b><br>';
+  s+='السعة عند الظروف: <b>'+fmt(tot,2)+' ك.واط</b> ('+fmt(need/tot*100,0)+'% تحميل)<br>';
+  if(x.b==='Bitzer'){ s+='الكمبروسور: <b>'+x.c.replace('-20D','')+'</b> (موجود لوحده في المخزون، كود داخلي: '+codeBtn(x.cs||'—')+')<br>'; }
+  else if(x.b==='RIME'){ s+='وحدة تكثيف هواء RIME '+(x.k==='freezer'?'(تجميد)':'(تبريد/شيلر)')+' '+x.hp+' حصان، بكمبروسور Bitzer <b>'+x.c.replace('-20D','')+'</b><br>'; }
+  else { s+='وحدة تكثيف هواء بكمبروسور Bock (SHGX = نسخة زيت استر لـ SHG بنفس الأداء)<br>'; }
+  s+=tag('كود داخلي '+(x.ref||'—'))+(x.b==='RIME'?tag('من برنامج عروض الأسعار')+tag('السعة تقدير = سعة كمبروسور Bitzer عند خارجي 43°م','#6a4a12')+tag('المخزون: '+x.stk,'#33404f'):tag(x.b==='Bitzer'?'من كتالوج Bitzer KP-200-3':'من كتالوج Bock 2021'));
+  if(r.est) s+=tag('الحرارة الخارجية فوق جدول المصنع: تقدير بخصم ~2.2% لكل °م','#6a4a12');
+  if(x.inf) s+=tag('مطابقة الاسم بترتيب الجدول: تأكد من Bitzer','#6a4a12');
+  return box(s,best);
+}
+function accessories(need,te,nEv){
+  const row=sizeIdx(need), liq=SIZEKEY[row[2]], suc=SIZEKEY[row[1]];
+  const per=need/nEv;
+  let h='<div class="note" style="color:#9fd3f7;background:#112334;border-color:#1f4a63">خط السائل المقترح <b>'+SIZES[row[2]]+'</b> وخط السحب <b>'+SIZES[row[1]]+'</b> (من تاب قطر المواسير، R404A، لحد 25م). الإكسسوارات أدناه على الأقطار دي.</div>';
+  /* TXV */
+  let tk=te>=-5?'0':(te>=-15?'-10':'-20');
+  const lo=te>=0?['0','0']:(te>=-10?['0','-10']:['-10','-20']);
+  let cap={}; Object.keys(ORFCAP['0']).forEach(o=>{ const a=ORFCAP[lo[0]][o], b=ORFCAP[lo[1]][o]; const t0=parseFloat(lo[0]), t1=parseFloat(lo[1]);
+    const f=t0===t1?0:Math.min(1,Math.max(0,(te-t0)/(t1-t0))); cap[o]=a+f*(b-a); });
+  const ok=Object.keys(cap).sort().filter(o=>cap[o]>=per);
+  let tx='<b>صمام التمدد الحراري</b> (لكل مبخر: '+fmt(per,2)+' ك.واط)<br>';
+  if(te<-25||te>5) tx+='<span style="color:#e8b038">درجة التبخير خارج جدول T2/TE2 (+5 لـ −25) — راجع Danfoss.</span><br>';
+  if(ok.length){ const o=ok[0]; const st=ORFSTOCK[o];
+    tx+='فتحة (Orifice) رقم <b>'+o+'</b> سعتها '+fmt(cap[o],2)+' ك.واط عند التبخير '+fmt(te,0)+'°م وفرق ضغط 8 بار: ';
+    tx+= st? 'في مخزونك: '+codeBtn(st) : 'كود '+codeBtn(ORFNOT[o]||'—')+' <span style="color:#e8b038">(مش في قايمة مخزونك)</span>';
+    tx+='<br>جسم الصمام R404A/R507A في مخزونك: '+DATA.TXV.map(t=>codeBtn(t.c)).join(' ، ')+'<br>'+tag('جدول Danfoss T2/TE2')+tag('اضبط السوبرهيت واتأكد من الكود الكامل مع دانفوس','#6a4a12');
+  } else { tx+='السعة أكبر من T2/TE2 (أقصى فتحة 06). محتاج TE5 أو TE12 أو TGE: فتحات TE5 (02،03،04) وTE12 (05،06) موجودة في مخزونك لكن مفيش عندي جدول سعاتها، راجع Danfoss. '+codeBtn('067B2790')+' '+codeBtn('067B2791')+' '+codeBtn('067B2792')+' '+codeBtn('067B2708')+' '+codeBtn('067B2709'); }
+  h+=box(tx);
+  /* drier */
+  let dr=DATA.ACC.dr.filter(d=>d.s===liq).sort((a,b)=>a.f-b.f);
+  let dpick=dr.filter(d=>d.f>=need);
+  let dd='<b>فلتر دراير</b> (خط السائل '+liq+'")<br>';
+  if(dpick.length) dd+=dpick.slice(0,3).map(d=>codeBtn(d.c)+' — '+(d.t||'DCL')+' (تدفق R134a: '+d.f+' ك.واط)').join('<br>');
+  else if(dr.length) dd+='أكبر موجود بنفس القطر: '+codeBtn(dr[dr.length-1].c)+' (تدفق R134a '+dr[dr.length-1].f+' ك.واط) أقل من المطلوب، استخدم أكتر من واحد أو قطر أكبر.';
+  else dd+='مفيش دراير بقطر '+liq+'" في مخزونك.';
+  dd+='<br>'+tag('سعة التدفق في بيانات دانفوس لـ R134a، راجع قيمة R404A','#6a4a12'); h+=box(dd);
+  /* solenoid */
+  let so=DATA.ACC.sol.filter(d=>d.s===liq);
+  let ss='<b>سولينويد (EVR)</b> على خط السائل '+liq+'"<br>';
+  ss+= so.length? so.map(d=>codeBtn(d.c)+' — '+d.t+' (Kv '+d.kv+')').join('<br>') : 'مفيش سولينويد بقطر '+liq+'" في مخزونك.';
+  ss+='<br>الكويل: '+DATA.ACC.coil.map(c=>codeBtn(c.c)+' ('+c.t+')').join(' ، '); h+=box(ss);
+  /* sight glass */
+  let sg=DATA.ACC.sg.filter(d=>d.s===liq&&d.r404);
+  let sgn=DATA.ACC.sg.filter(d=>d.s===liq&&!d.r404);
+  let sgs='<b>سايت جلاس</b> على خط السائل '+liq+'"<br>';
+  sgs+= sg.length? sg.map(d=>codeBtn(d.c)+' — '+d.t).join('<br>') : (sgn.length? 'الموجود بقطر '+liq+'" في مخزونك بيانات دانفوس له لـ R22 بس: '+sgn.map(d=>codeBtn(d.c)).join(' ')+'. راجع التوافق مع R404A.' : 'مفيش سايت جلاس بقطر '+liq+'" في مخزونك.');
+  h+=box(sgs);
+  /* ball valves */
+  const bv=s=>DATA.ACC.bv.filter(d=>d.s===s)[0];
+  let bs='<b>محابس قفل (GBC)</b><br>سائل '+liq+'": '+(bv(liq)?codeBtn(bv(liq).c):'غير موجود')+' • سحب '+suc+'": '+(bv(suc)?codeBtn(bv(suc).c):'غير موجود');
+  h+=box(bs);
+  /* switches + controller */
+  const sw=c=>DATA.ACC.sw.filter(d=>d.t===c).map(d=>codeBtn(d.c)+(/MANUAL/i.test(d.n)?' (ريسيت يدوي)':(/AUTO/i.test(d.n)?' (أوتو)':''))).join(' ، ');
+  let cs='<b>حماية وتحكم</b><br>ضغط منخفض KP1: '+sw('KP1')+'<br>ضغط عالي KP5: '+sw('KP5')+'<br>منخفض وعالي معاً KP15: '+sw('KP15')+'<br>ضغط زيت MP54 (للكمبروسور نصف المغلق): '+sw('MP54')+'<br>كنترولر غرفة ERC 213: '+DATA.ACC.ctl.map(c=>codeBtn(c.c)).join(' ')+'<br>'+tag('الوظيفة حسب كتالوج دانفوس: راجع قبل الاستخدام','#6a4a12');
+  h+=box(cs);
+  $('s-acc').innerHTML=h;
+}
+function src(){
+  $('s-src').innerHTML=
+   '• <b>أكواد وموديلات المخزون</b>: من ملفات Odoo اللي بعتها لبرنامج اسكو تبريد (Modine وBitzer وBock وDanfoss)، والكود الداخلي بيظهر جنب كل موديل.<br>'+
+   '• <b>وحدات RIME (عروض الأسعار)</b>: السعة تقدير = سعة كمبروسور Bitzer المركّب فيها عند خارجي 43°م، والمخزون من ملف أسعار 30 نوفمبر 2026. الأسعار والتكلفة مش معروضة.<br>'+
+   '• <b>سعة المبخرات</b>: بيانات Modine الاسمية لـ R404A (تبخير −8°م، DT1=8°م) من صفحات Schiessl وModine.<br>'+
+   '• <b>سعة الوحدات والكمبروسورات Bitzer</b>: جداول Bitzer KP-200-3 لـ R404A عند خارجي 43°م.<br>'+
+   '• <b>وحدات Bock</b>: كتالوج Bock لوحدات التكثيف 50Hz لـ R404A (جدول SHG، ونفس الأداء لـ SHGX).<br>'+
+   '• <b>الصمام التمدد</b>: جدول Danfoss T2/TE2 لـ R404A. باقي الإكسسوارات بالقطر من مخزونك.<br>'+
+   '• اللي مش من ملفاتك ومن الجداول المنشورة: تقدير الخصم فوق 43°م، وتناسب المبخر مع DT1، وأقطار الإكسسوارات من تاب المواسير. كلها تقديرية.';
+}
+
+/* wiring */
+function recalc(){ calcLoad(); calcPipe(); calcGas(); calcSel(); }
+document.querySelectorAll('#tab-load input,#tab-load select,#tab-pipe input,#tab-pipe select,#tab-gas input,#tab-gas select,#tab-sel input,#tab-sel select').forEach(e=>{
+  e.addEventListener('input',recalc); e.addEventListener('change',recalc);
+});
+['c-kw','c-tr','c-btu','c-hp','c-c','c-f','c-bar','c-psi'].forEach(id=>{
+  $(id).addEventListener('input',()=>conv(id.slice(2)));
+});
+window.onBack=function(){
+  const on=document.querySelector('nav button.on');
+  if(on && on.dataset.t!=='load'){ document.querySelector('nav button').click(); return true; }
+  return false;
+};
+recalc();
+</script>
+<a href="./" style="position:fixed;bottom:4px;left:4px;z-index:9999;font-size:11px;color:#fff;background:#0b3a6ecc;padding:3px 8px;border-radius:8px;text-decoration:none;font-family:Tahoma,Arial">الرئيسية</a></body>
+</html>
